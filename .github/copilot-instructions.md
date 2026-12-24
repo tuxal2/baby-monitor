@@ -60,6 +60,7 @@ Sessions isolate multiple monitors on the same server. Session name acts as a sh
 |--------|---------|
 | `audio-analysis.js` | Volume detection, RMS calculation, alerts |
 | `video-playback.js` | Autoplay handling, track monitoring |
+| `video-framing.js` | Video rotation, fit/fill and zoom (CSS only, no audio impact) |
 | `ptt.js` | Push-to-talk, audio ducking |
 | `receiver-webrtc.js` | Answer creation, offer handling |
 | `receiver-app.js` | Main orchestration, event wiring |

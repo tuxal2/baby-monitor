@@ -37,6 +37,7 @@ import {
     resetMediaMutedState,
     destroyVideoPlayback
 } from './video-playback.js';
+import { initVideoFraming } from './video-framing.js';
 import {
     initPTT,
     startPTT,
@@ -399,6 +400,12 @@ syncMonitorNoiseUi();
 
 // Set video element reference for noise gate
 setVideoElement(remoteVideo);
+
+initVideoFraming({
+    video: remoteVideo,
+    container: videoContainer,
+    isLocked: () => uiLocked
+});
 
 const shutdownTimerOptions = {
     standard: [

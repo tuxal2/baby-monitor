@@ -252,6 +252,7 @@ baby-monitor/
         ├── sender-webrtc.js   # Sender WebRTC logic
         ├── audio-analysis.js  # Volume detection
         ├── video-playback.js  # Autoplay handling
+        ├── video-framing.js   # Video rotation and zoom
         ├── ptt.js             # Push-to-talk
         └── receiver-webrtc.js # Receiver WebRTC logic
 ```
@@ -298,6 +299,8 @@ baby-monitor/
 | Volume slider | Adjust playback volume (saved to localStorage) |
 | Sensitivity slider | Adjust loud sound threshold (saved to localStorage) |
 | Audio only checkbox | Disable video to save bandwidth |
+| Rotate button (on video) | Rotate the picture by 90° per tap (saved to localStorage) |
+| Size button (on video) | Cycle through Fit, Fill, 1.25×, 1.5× and 2× (saved to localStorage) |
 | Reduce music echo checkbox | Experimental: reduce music in audio stream |
 | ⛶ Fullscreen | Toggle fullscreen mode |
 

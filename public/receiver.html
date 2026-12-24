@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Baby Monitor - Receiver</title>
-    <link rel="stylesheet" href="/receiver.css?v=20260426d">
+    <link rel="stylesheet" href="/receiver.css?v=20261224a">
 </head>
 <body>
     <!-- Session prompt overlay -->
@@ -52,6 +52,21 @@
             <div class="audio-only-icon">🎤</div>
             <div class="audio-only-text">Audio Only</div>
             <div class="audio-only-subtext">Video disabled on sender</div>
+        </div>
+        <div class="video-framing-controls">
+            <button class="video-framing-btn" id="rotateBtn" type="button" title="Rotate video">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 4v5h-5"/>
+                    <path d="M19.5 9A8 8 0 1 0 20 13"/>
+                </svg>
+                <span id="rotateLabel">0°</span>
+            </button>
+            <button class="video-framing-btn" id="videoSizeBtn" type="button" title="Change video size">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/>
+                </svg>
+                <span id="videoSizeLabel">Fit</span>
+            </button>
         </div>
     </div>
 
@@ -220,6 +235,6 @@
         </div>
     </div>
 
-    <script type="module" src="/js/receiver-app.js?v=20260426d"></script>
+    <script type="module" src="/js/receiver-app.js?v=20261224a"></script>
 </body>
 </html>
