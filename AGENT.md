@@ -73,6 +73,7 @@ Sessions isolate multiple monitors on the same server. Session name acts as a sh
 | `public/sender.html` | Sender page structure, loads `sender-app.js` module |
 | `public/receiver.html` | Receiver page structure, loads `receiver-app.js` module |
 | `public/index.html` | Landing page with session input |
+| `public/manifest.webmanifest` | PWA manifest; icons in `public/icons/` are all generated from `icon.svg` |
 | `public/*.css` | Separate stylesheets for sender/receiver |
 
 ## Architecture Notes

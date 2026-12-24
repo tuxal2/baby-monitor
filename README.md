@@ -93,6 +93,15 @@ npm start
 4. Adjust volume and alert sensitivity as needed
 5. **Hold the 🎤 button** to talk to baby (Push-to-Talk)
 
+### Install as an App (Optional)
+
+When served over HTTPS, the monitor can be installed to the home screen:
+
+- **Android (Chrome)**: menu → **Add to Home screen** → **Install**
+- **iOS (Safari)**: Share → **Add to Home Screen**
+
+The app opens on the start page without browser controls. It still needs a connection to your server.
+
 ### Landing Page
 
 Navigate to `http://<server-ip>:3000/` for a status page showing active sessions and the session input form.
@@ -235,6 +244,8 @@ baby-monitor/
 │       └── deploy.yml         # GitHub Actions FTPS deployment
 └── public/
     ├── index.html             # Landing page with status
+    ├── manifest.webmanifest   # PWA manifest (installable app)
+    ├── icons/                 # App icons, all generated from icon.svg
     ├── sender.html            # Baby's phone UI
     ├── sender.css             # Sender styles
     ├── receiver.html          # Parent's phone UI

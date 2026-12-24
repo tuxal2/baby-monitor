@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Baby Monitor">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3860"/>
+      <stop offset="1" stop-color="#0a0e1a"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0.2" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fde3bd"/>
+      <stop offset="1" stop-color="#f6c177"/>
+    </linearGradient>
+  </defs>
+
+  <rect id="background" width="512" height="512" rx="112" fill="url(#night)"/>
+
+  <!-- Sleeping crescent moon -->
+  <path d="M250 118 A152 152 0 1 0 388 330 A134 134 0 0 1 250 118 Z" fill="url(#moon)" stroke="url(#moon)" stroke-width="16" stroke-linejoin="round"/>
+  <g fill="none" stroke="#4a3550" stroke-width="12" stroke-linecap="round">
+    <path d="M126 262 q19 19 38 0"/>
+    <path d="M196 284 q19 19 38 0"/>
+    <path d="M152 324 q14 15 32 5"/>
+  </g>
+  <circle cx="118" cy="304" r="14" fill="#eb8f8f" opacity="0.55"/>
+  <circle cx="226" cy="334" r="14" fill="#eb8f8f" opacity="0.55"/>
+
+  <!-- Star sending out sound waves -->
+  <path d="M318 184 l10 22 24 3 -18 16 5 24 -21 -12 -21 12 5 -24 -18 -16 24 -3 Z" fill="#fde3bd" stroke="#fde3bd" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="none" stroke="#9ccfd8" stroke-width="16" stroke-linecap="round">
+    <path d="M340 156 A66 66 0 0 1 380 196"/>
+    <path d="M355 114 A110 110 0 0 1 422 181" opacity="0.65"/>
+  </g>
+</svg>
