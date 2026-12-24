@@ -345,7 +345,8 @@ body.loud-alert-active .info-strip {
     height: 100%;
     transform: translate(-50%, -50%);
     object-fit: contain;
-    background: #111;
+    background: #000; /* Pure black, so the bars stay dark when the video is brightened */
+    transition: filter 0.8s ease; /* Brightness changes from low-light.js */
 }
 
 /* Rotate and size buttons in the corner of the video */

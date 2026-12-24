@@ -7,6 +7,7 @@ import { initKeepAwake, startAutoShutdown, cancelAutoShutdown, destroyKeepAwake,
 import { initSession } from './session.js';
 import { createSignalingManager } from './signaling.js';
 import { loadRtcConfig } from './webrtc.js';
+import { initLowLightCapture } from './low-light.js';
 import { initScreenDimming } from './screen-dimming.js';
 import { createNoiseDetector } from './noise-detector.js';
 import { createHomeAssistantViewer } from './ha-viewer.js';
@@ -138,6 +139,8 @@ const sessionName = initSession({
 if (!sessionName) {
     throw new Error('Session required');
 }
+
+initLowLightCapture(localVideo, document.getElementById('enableLowLight'));
 
 // Display quality badge
 qualityBadge.textContent = videoQuality.toUpperCase();

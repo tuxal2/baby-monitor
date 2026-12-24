@@ -42,6 +42,7 @@ Sessions isolate multiple monitors on the same server. Session name acts as a sh
 | `session.js` | URL parsing, localStorage, session prompt |
 | `signaling.js` | SSE connection, sendSignal(), reconnection |
 | `webrtc.js` | Runtime ICE config loading, peer connection utilities |
+| `low-light.js` | Sender: camera adapts to dark rooms. Receiver: brightens dark video (CSS only). No audio impact |
 
 **Sender modules**:
 

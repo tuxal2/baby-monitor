@@ -38,6 +38,7 @@ import {
     destroyVideoPlayback
 } from './video-playback.js';
 import { initVideoFraming } from './video-framing.js';
+import { initLowLightDisplay } from './low-light.js';
 import {
     initPTT,
     startPTT,
@@ -406,6 +407,8 @@ initVideoFraming({
     container: videoContainer,
     isLocked: () => uiLocked
 });
+
+initLowLightDisplay(remoteVideo);
 
 const shutdownTimerOptions = {
     standard: [

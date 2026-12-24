@@ -19,6 +19,7 @@ A real-time baby monitor web application for streaming audio and video between t
   - 🟢 Green background when connected
   - 🔴 Red/black flashing overlay with "LOUD SOUND DETECTED" on loud sounds
   - 🔴 Red/black flashing overlay with "CONNECTION LOST" on disconnect
+- **Low-light support** - The camera adapts to dark rooms and the parent's screen brightens dark video
 - **Sender screen dimming** - Screen turns black after 5 seconds to save battery, tap to wake
 - **Audio level meter** - Visual indicator with threshold marker on receiver
 - **Adjustable sensitivity** - Control when loud sound alerts trigger
@@ -246,6 +247,7 @@ baby-monitor/
         ├── session.js         # Session handling
         ├── signaling.js       # SSE connection
         ├── webrtc.js          # WebRTC utilities
+        ├── low-light.js       # Low-light camera and display adjustments
         ├── screen-dimming.js  # Sender screen dimming
         ├── music-player.js    # Lullaby playback
         ├── echo-cancellation.js # FFT spectral subtraction
@@ -301,6 +303,7 @@ baby-monitor/
 | Audio only checkbox | Disable video to save bandwidth |
 | Rotate button (on video) | Rotate the picture by 90° per tap (saved to localStorage) |
 | Size button (on video) | Cycle through Fit, Fill, 1.25×, 1.5× and 2× (saved to localStorage) |
+| Brighten Dark Video | Auto, On or Off, with a slider for the maximum brightening (saved to localStorage) |
 | Reduce music echo checkbox | Experimental: reduce music in audio stream |
 | ⛶ Fullscreen | Toggle fullscreen mode |
 
@@ -310,6 +313,7 @@ baby-monitor/
 |---------|----------|
 | Video checkbox | Enable/disable video streaming |
 | Audio checkbox | Enable/disable audio streaming |
+| Low light checkbox | Adapt the camera to dark rooms: up to 15 fps and more exposure, where supported (saved to localStorage) |
 | Start/Stop button | Begin or end streaming |
 
 ## How It Works
@@ -466,6 +470,13 @@ WebRTC audio is classified as "communication audio" by mobile browsers, which ma
 2. Check the white threshold marker on the audio meter
 3. Adjust sensitivity slider - higher value = more sensitive (lower threshold)
 4. Check browser console for "Loud sound detected" logs
+
+### Video too dark at night
+
+- Keep **Low light** checked on the sender and **Brighten Dark Video** on Auto on the receiver
+- Raise the brightness slider next to it; brightening also amplifies noise
+- A completely black picture cannot be recovered, so a dim night light helps a lot
+- If the picture freezes when it gets dark, uncheck **Low light** on the sender (stop streaming to see the option)
 
 ### Video not showing / black screen
 
