@@ -54,7 +54,7 @@ function loadEnv(baseDir) {
 function createServer(baseDir) {
     const config = loadEnv(baseDir);
 
-    const server = http.createServer(async (req, res) => {
+    const handleRequest = async (req, res) => {
         const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
         const pathname = parsedUrl.pathname;
         const query = Object.fromEntries(parsedUrl.searchParams);
@@ -177,6 +177,25 @@ function createServer(baseDir) {
         // Method not allowed
         res.writeHead(405, { 'Content-Type': 'text/plain' });
         res.end('Method Not Allowed');
+    };
+
+    // Never let a single bad request take down the process
+    const server = http.createServer(async (req, res) => {
+        try {
+            await handleRequest(req, res);
+        } catch (err) {
+            // Malformed percent-encoding (URIError) or request URL (ERR_INVALID_URL)
+            const isBadRequest = err instanceof URIError || err?.code === 'ERR_INVALID_URL';
+            if (!isBadRequest) {
+                console.error('Request handler failed:', err);
+            }
+            if (res.headersSent) {
+                res.end();
+                return;
+            }
+            res.writeHead(isBadRequest ? 400 : 500, { 'Content-Type': 'text/plain' });
+            res.end(isBadRequest ? 'Bad Request' : 'Internal Server Error');
+        }
     });
 
     return { server, config };
