@@ -11,6 +11,7 @@ Requires Home Assistant 2024.12 or newer.
 2. **Install the integration:** Add this repository to HACS as a custom repository (type
    "Integration") and download "Baby Monitor". Without HACS, copy
    `custom_components/baby_monitor` to `config/custom_components/`. Then restart Home Assistant.
+   The icon of the integration is shown from Home Assistant 2026.3 on.
 3. **Settings → Devices & services → Add integration → Baby Monitor.** Preferably enter the local
    address of the server (`http://<server>:9095`). The URL of your reverse proxy (`https://…`)
    works too, if its access list lets the IP address of Home Assistant in without a password.
