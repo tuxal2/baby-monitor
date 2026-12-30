@@ -42,6 +42,7 @@ import {
     startPTT,
     stopPTT,
     setupPTTButton,
+    isPTTActive,
     cleanupPTT
 } from './ptt.js';
 import {
@@ -65,7 +66,7 @@ const sessionInput = document.getElementById('sessionInput');
 const sessionJoinBtn = document.getElementById('sessionJoinBtn');
 const disconnectAlert = document.getElementById('disconnectAlert');
 const pttBtn = document.getElementById('pttBtn');
-const pttLabel = document.getElementById('pttLabel');
+const pttLabel = document.getElementById('info');
 const remoteVideo = document.getElementById('remoteVideo');
 const statusDot = document.getElementById('statusDot');
 const statusText = document.getElementById('statusText');
@@ -1209,6 +1210,16 @@ async function handleMessage(message) {
         case 'ice-candidate':
             if (message.candidate) {
                 await handleIceCandidate(message.candidate);
+            }
+            break;
+
+        case 'ptt-check':
+            if (message.problem && !isPTTActive() && pttLabel.textContent !== 'Mic access denied') {
+                pttLabel.textContent = {
+                    'nothing-received': 'Speech did not arrive, try again',
+                    'silence': 'Only silence arrived, check your microphone',
+                    'playback-blocked': 'Baby\'s phone must be tapped once to allow sound'
+                }[message.problem] || 'Speech was not played';
             }
             break;
 

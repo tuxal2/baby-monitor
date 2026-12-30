@@ -144,6 +144,17 @@ async function handleSignal(req, res) {
             sendToSender(sessionName, { type: 'ptt-stop', receiverId: message.receiverId });
             break;
 
+        case 'ptt-check': {
+            // Result of the push-to-talk self check, see public/js/ptt-check.js
+            const { type, session, transport, role, receiverId, ...result } = message;
+            const device = /iPhone|iPad|Android|Macintosh|Windows|Linux/.exec(req.headers['user-agent'] || '');
+            console.log('PTT check:', device ? device[0] : 'unknown', JSON.stringify(result).slice(0, 400));
+            if (role === 'sender' && receiverId) {
+                sendToReceiver(sessionName, receiverId, { type: 'ptt-check', problem: result.problem });
+            }
+            break;
+        }
+
         case 'music-start':
             if (hasSender(sessionName)) {
                 sendToSender(sessionName, {

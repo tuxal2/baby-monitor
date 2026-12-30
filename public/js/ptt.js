@@ -19,12 +19,16 @@ import {
     setPlaybackVolume
 } from './audio-analysis.js';
 
+import { startOutgoingCheck } from './ptt-check.js';
+
 // Audio ducking constant
 const DUCKING_VOLUME = 0.15;
 
 // State
 let pttStream = null;
 let pttActive = false;
+let pressId = 0; // Identifies the current button press
+let finishCheck = null;
 let preDuckVolume = null;
 let builtInMicDeviceId = null; // Cached built-in mic device ID
 let bluetoothMode = false; // When true, skip microphone acquisition entirely
@@ -249,6 +253,24 @@ async function tryRecoverPlayback() {
 }
 
 /**
+ * Send the microphone, unless the button was released in the meantime.
+ * The permission prompt ends the touch, so this happens on the first press.
+ */
+async function sendMicrophone(pttSender, stream, press) {
+    if (!pttActive || press !== pressId) {
+        console.log('PTT: Button released before the microphone was ready');
+        stream.getTracks().forEach(track => track.stop());
+        return false;
+    }
+    pttStream = stream;
+    await pttSender.replaceTrack(stream.getAudioTracks()[0]);
+    startOutgoingCheck(pttSender).then(finish => {
+        if (press === pressId && pttActive) finishCheck = finish;
+    }).catch(() => {});
+    return true;
+}
+
+/**
  * Start push-to-talk
  * In normal mode: Acquires microphone on-demand (may trigger Bluetooth profile switch)
  * In Bluetooth mode: Only sends signal, no mic acquisition (prevents profile switch)
@@ -274,6 +296,7 @@ export async function startPTT(pttBtn, pttLabel) {
 
     // All checks passed - activate PTT
     pttActive = true;
+    const press = ++pressId;
     pttBtn.classList.add('active');
 
     if (bluetoothMode) {
@@ -306,8 +329,9 @@ export async function startPTT(pttBtn, pttLabel) {
     try {
         const constraints = await getMicConstraints();
         console.log('PTT: Acquiring microphone with constraints:', JSON.stringify(constraints.audio));
-        pttStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
         console.log('PTT: Got microphone');
+        if (!await sendMicrophone(pttSender, stream, press)) return;
 
         // Check if playback was disrupted and try to recover
         if (wasPlaying && remoteVideo.paused) {
@@ -315,9 +339,6 @@ export async function startPTT(pttBtn, pttLabel) {
             await tryRecoverPlayback();
         }
 
-        const audioTrack = pttStream.getAudioTracks()[0];
-        console.log('PTT: Mic track label:', audioTrack.label);
-        await pttSender.replaceTrack(audioTrack);
         console.log('PTT: Replaced track - audio now flowing');
 
         // Final playback check after track replacement
@@ -329,22 +350,20 @@ export async function startPTT(pttBtn, pttLabel) {
             console.log('PTT: Built-in mic not available, falling back to default');
             builtInMicDeviceId = '';
             try {
-                pttStream = await navigator.mediaDevices.getUserMedia({
+                const stream = await navigator.mediaDevices.getUserMedia({
                     audio: {
                         echoCancellation: false,
                         noiseSuppression: false,
                         autoGainControl: false
                     }
                 });
+                if (!await sendMicrophone(pttSender, stream, press)) return;
 
                 // Check if playback was disrupted
                 if (wasPlaying && remoteVideo.paused) {
                     await tryRecoverPlayback();
                 }
 
-                const audioTrack = pttStream.getAudioTracks()[0];
-                console.log('PTT: Fallback mic track label:', audioTrack.label);
-                await pttSender.replaceTrack(audioTrack);
                 console.log('PTT: Fallback mic active - audio now flowing');
 
                 setTimeout(tryRecoverPlayback, 100);
@@ -354,8 +373,10 @@ export async function startPTT(pttBtn, pttLabel) {
             }
         }
         console.error('PTT error:', err);
+        if (press !== pressId) return;
+        sendSignal({ type: 'ptt-check', side: 'parent', error: err.name });
+        await stopPTT(pttBtn, pttLabel);
         setPTTLabelText(pttLabel, 'Mic access denied');
-        stopPTT(pttBtn, pttLabel);
     }
 }
 
@@ -368,7 +389,10 @@ export async function startPTT(pttBtn, pttLabel) {
 export async function stopPTT(pttBtn, pttLabel) {
     // Always reset visual state
     pttBtn.classList.remove('active');
-    setPTTLabelText(pttLabel, bluetoothMode ? 'Hold to alert sender' : 'Hold to talk to baby');
+    // Keeps error messages visible, also after the button is released
+    if (pttActive) {
+        setPTTLabelText(pttLabel, bluetoothMode ? 'Hold to alert sender' : 'Hold to talk to baby');
+    }
 
     // Always send ptt-stop if we sent ptt-start (even if pttActive is false due to race)
     if (pttStartSent) {
@@ -398,6 +422,28 @@ export async function stopPTT(pttBtn, pttLabel) {
         return;
     }
 
+    const stream = pttStream;
+    pttStream = null;
+
+    if (finishCheck) {
+        const finish = finishCheck;
+        finishCheck = null;
+        try {
+            sendSignal({ type: 'ptt-check', side: 'parent', ...await finish() });
+        } catch (e) {
+            console.log('PTT: Self check failed:', e);
+        }
+    }
+
+    // Stop and release the microphone of this press
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        console.log('PTT: Mic stopped');
+    }
+
+    // Pressed again in the meantime: the sender belongs to the new press
+    if (pttActive) return;
+
     // Clear the track from the sender (no renegotiation needed)
     const pttSender = getPTTAudioSender?.();
     if (pttSender) {
@@ -407,13 +453,6 @@ export async function stopPTT(pttBtn, pttLabel) {
         } catch (e) {
             console.log('PTT: Could not clear track:', e);
         }
-    }
-
-    // Stop and release the microphone
-    if (pttStream) {
-        pttStream.getTracks().forEach(track => track.stop());
-        pttStream = null;
-        console.log('PTT: Mic stopped');
     }
 
     console.log('PTT: Stopped');

@@ -10,6 +10,7 @@ import { loadRtcConfig } from './webrtc.js';
 import { initScreenDimming } from './screen-dimming.js';
 import { createNoiseDetector } from './noise-detector.js';
 import { createHomeAssistantViewer } from './ha-viewer.js';
+import { startIncomingCheck } from './ptt-check.js';
 import {
     initMusicPlayer,
     startMusic,
@@ -46,6 +47,7 @@ import {
     showPTTIndicator,
     hidePTTIndicator,
     getLocalStream,
+    getPeerConnection,
     getCurrentAudioTrack,
     getAudioContext,
     setReceiverWantsVideo,
@@ -842,6 +844,34 @@ async function handleEchoCancelToggle(enabled) {
     broadcastEchoCancelStatus();
 }
 
+let pttCheck = null;
+
+// Each parent has their own connection, but there is only one audio element
+function playParent(receiverId) {
+    const pc = getPeerConnection(receiverId);
+    const receiver = pc && pc.getReceivers().find(r => r.track && r.track.kind === 'audio' &&
+        pc.getTransceivers().some(t => t.receiver === r && t.currentDirection === 'recvonly'));
+    if (!receiver) {
+        console.log('PTT: no audio track from receiver:', receiverId);
+        return;
+    }
+    pttAudio.srcObject = new MediaStream([receiver.track]);
+    pttCheck = startIncomingCheck({ receiver, element: pttAudio, context: getAudioContext() });
+    pttCheck.catch(err => console.log('PTT: self check failed:', err.message));
+}
+
+async function finishParentCheck(receiverId) {
+    const pending = pttCheck;
+    pttCheck = null;
+    if (!pending) return;
+    try {
+        const result = await (await pending)();
+        signaling.sendSignal({ type: 'ptt-check', side: 'baby', receiverId, ...result });
+    } catch (err) {
+        console.log('PTT: self check failed:', err.message);
+    }
+}
+
 // Message handler
 async function handleMessage(message) {
     switch (message.type) {
@@ -972,14 +1002,10 @@ async function handleMessage(message) {
             showPTTIndicator(pttStatus, message.receiverId, message.bluetoothMode);
             // Try to play PTT audio (it should have srcObject set from connection)
             // In Bluetooth mode, no audio will be received (mic not acquired)
-            if (pttAudio.srcObject && !message.bluetoothMode) {
-                pttAudio.play().then(() => {
-                    console.log('PTT audio started on ptt-start signal');
-                }).catch(e => console.log('PTT play on start:', e.message));
-            } else if (message.bluetoothMode) {
+            if (message.bluetoothMode) {
                 console.log('PTT in Bluetooth mode - no audio expected (visual alert only)');
             } else {
-                console.log('PTT audio srcObject not yet set');
+                playParent(message.receiverId);
             }
             break;
 
@@ -995,6 +1021,7 @@ async function handleMessage(message) {
             console.log('Received PTT stop from receiver:', message.receiverId);
             setPttActive(false, message.receiverId);
             hidePTTIndicator(pttStatus, message.receiverId);
+            finishParentCheck(message.receiverId);
             break;
 
         case 'music-start':
