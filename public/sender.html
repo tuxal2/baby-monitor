@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Babyphone">
+    <meta name="theme-color" content="#000000">
     <title>Baby Monitor - Sender</title>
     <link rel="stylesheet" href="/sender.css">
 </head>
@@ -19,9 +24,7 @@
     </div>
 
     <!-- Screen off overlay -->
-    <div class="screen-off-overlay" id="screenOffOverlay">
-        <div class="tap-hint">Tap to wake</div>
-    </div>
+    <div class="screen-off-overlay" id="screenOffOverlay"></div>
 
     <!-- Dim countdown indicator -->
     <div class="dim-indicator" id="dimIndicator">

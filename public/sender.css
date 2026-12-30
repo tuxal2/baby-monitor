@@ -97,6 +97,7 @@ body.disconnected {
 
 .header {
     padding: 15px;
+    padding-top: calc(15px + env(safe-area-inset-top));
     background: rgba(0,0,0,0.3);
     display: flex;
     justify-content: space-between;
@@ -442,12 +443,6 @@ body.disconnected {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.screen-off-overlay .tap-hint {
-    color: rgba(255,255,255,0.3);
-    font-size: 1.2rem;
-    text-align: center;
 }
 
 /* Dimming countdown indicator */
