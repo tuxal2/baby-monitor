@@ -8,6 +8,8 @@ import { initSession } from './session.js';
 import { createSignalingManager } from './signaling.js';
 import { loadRtcConfig } from './webrtc.js';
 import { initScreenDimming } from './screen-dimming.js';
+import { createNoiseDetector } from './noise-detector.js';
+import { createHomeAssistantViewer } from './ha-viewer.js';
 import {
     initMusicPlayer,
     startMusic,
@@ -44,10 +46,12 @@ import {
     showPTTIndicator,
     hidePTTIndicator,
     getLocalStream,
+    getCurrentAudioTrack,
     getAudioContext,
     setReceiverWantsVideo,
     getReceiverWantsVideo,
     setPttActive,
+    isPttActive,
     isVideoAvailable,
     setVideoAvailable
 } from './sender-webrtc.js';
@@ -103,11 +107,16 @@ const volumePlusBtn = document.getElementById('volumePlus');
 const urlParams = new URLSearchParams(window.location.search);
 const videoQuality = urlParams.get('q') === 'sd' ? 'sd' : 'hd';
 const streamMode = (urlParams.get('mode') || '').toLowerCase();
+// Keeps the camera off until Home Assistant asks for the live view
+const cameraOnDemand = urlParams.get('camera') === 'ondemand';
 const transportMode = (urlParams.get('transport') || '').toLowerCase() === 'relay' ? 'relay' : 'direct';
 
 const senderQueryParts = [`q=${videoQuality}`];
 if (streamMode === 'audio' || streamMode === 'audio-only') {
     senderQueryParts.push('mode=audio');
+}
+if (cameraOnDemand) {
+    senderQueryParts.push('camera=ondemand');
 }
 if (transportMode === 'relay') {
     senderQueryParts.push('transport=relay');
@@ -133,7 +142,7 @@ qualityBadge.textContent = videoQuality.toUpperCase();
 qualityBadge.classList.add(videoQuality);
 
 // Apply stream mode default from URL (audio-only vs audio+video)
-if (streamMode === 'audio' || streamMode === 'audio-only') {
+if (cameraOnDemand || streamMode === 'audio' || streamMode === 'audio-only') {
     enableVideo.checked = false;
 }
 
@@ -710,6 +719,24 @@ const signaling = createSignalingManager({
     }
 });
 
+// Sound detection for Home Assistant (idle until the server sends a config)
+const noiseDetector = createNoiseDetector({
+    getAudioContext,
+    getLocalStream,
+    isMusicPlaying,
+    isPttActive,
+    report: (payload) => signaling.sendSignal({ type: 'noise-report', ...payload })
+});
+
+// Live view for Home Assistant
+const homeAssistantViewer = createHomeAssistantViewer({
+    sendSignal: (message) => signaling.sendSignal(message),
+    getLocalStream,
+    getAudioTrack: getCurrentAudioTrack,
+    cameraOnDemand,
+    quality: videoQuality
+});
+
 // Initialize WebRTC
 initSenderWebRTC({
     sendSignal: signaling.sendSignal,
@@ -1039,11 +1066,19 @@ async function handleMessage(message) {
             if (isStreaming) {
                 startAutoShutdown(() => {
                     console.log('Immediate shutdown triggered by receiver');
-                    stopStreamingHandler();
+                    stopStreamingHandler('stopped');
                     info.textContent = 'Shut down by receiver. Redirecting...';
                     setTimeout(() => { window.location.href = '/'; }, 3000);
                 });
             }
+            break;
+
+        case 'ha-viewer':
+            await homeAssistantViewer.handle(message);
+            break;
+
+        case 'noise-config':
+            noiseDetector.configure(message);
             break;
 
         case 'heartbeat':
@@ -1055,6 +1090,7 @@ async function handleMessage(message) {
 async function startStreamingHandler() {
     console.log('startStreamingHandler called, video:', enableVideo.checked, 'audio:', enableAudio.checked);
     try {
+        await homeAssistantViewer.prepare();
         console.log('Calling startStreaming...');
         const { stream, videoFailed } = await startStreaming({
             video: enableVideo.checked,
@@ -1085,6 +1121,7 @@ async function startStreamingHandler() {
         optionsPanel.style.display = 'none';
         streamingStatus.style.display = 'flex';
         isStreaming = true;
+        noiseDetector.start();
         updateStreamingStatus();
 
         if (!videoFailed) {
@@ -1114,7 +1151,10 @@ async function startStreamingHandler() {
 }
 
 // Stop streaming handler
-function stopStreamingHandler() {
+function stopStreamingHandler(reason = 'auto_shutdown') {
+    noiseDetector.stop(reason);
+    homeAssistantViewer.closeAll();
+
     // Cancel auto-shutdown timer and notify receivers
     cancelAutoShutdown();
     updateShutdownUI({ active: false, remainingMs: 0 });
@@ -1147,7 +1187,7 @@ function stopStreamingHandler() {
 
     // Re-enable video checkbox for next stream attempt
     enableVideo.disabled = false;
-    enableVideo.checked = true;
+    enableVideo.checked = !cameraOnDemand;
 
     setConnectedState(false);
     info.textContent = 'Streaming stopped.';
@@ -1158,7 +1198,7 @@ function stopStreamingHandler() {
 
 // Event listeners
 startBtn.addEventListener('click', startStreamingHandler);
-stopBtn.addEventListener('click', stopStreamingHandler);
+stopBtn.addEventListener('click', () => stopStreamingHandler('stopped'));
 
 document.addEventListener('click', () => enableAudioPlayback(true), { passive: true });
 document.addEventListener('touchstart', () => enableAudioPlayback(true), { passive: true });

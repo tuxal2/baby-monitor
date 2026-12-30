@@ -13,6 +13,7 @@ const { handleSenderSSE, handleReceiverSSE } = require('./sse-manager');
 const { handleSignal } = require('./signal-router');
 const { handleMusicApi } = require('./music-api');
 const { sendFile, serveMp3, servePublic } = require('./static-server');
+const { handleHomeAssistantEvents, handleHomeAssistantWebRTC } = require('./homeassistant');
 const { buildRtcConfig, isRelayAvailable, getRelayError } = require('./relay-manager');
 
 /**
@@ -71,6 +72,12 @@ function createServer(baseDir) {
             params = matchRoute('/api/sse/receiver/:session', pathname);
             if (params) {
                 return handleReceiverSSE(req, res, params.session);
+            }
+
+            // Home Assistant event stream
+            params = matchRoute('/api/ha/events/:session', pathname);
+            if (params) {
+                return handleHomeAssistantEvents(req, res, params.session, query);
             }
 
             // Session status endpoint
@@ -153,6 +160,12 @@ function createServer(baseDir) {
             // Signal endpoint
             if (pathname === '/api/signal') {
                 return handleSignal(req, res);
+            }
+
+            // Live view signaling from Home Assistant
+            const params = matchRoute('/api/ha/webrtc/:session', pathname);
+            if (params) {
+                return handleHomeAssistantWebRTC(req, res, params.session);
             }
 
             // 404 for unmatched POST requests

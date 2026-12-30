@@ -1,0 +1,81 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the baby monitor",
+        "description": "Connects to your own baby-monitor server.",
+        "data": {
+          "url": "Server address",
+          "token": "Token",
+          "session": "Session name"
+        },
+        "data_description": {
+          "url": "Address in your local network, e.g. http://192.168.1.10:9095",
+          "token": "Value of HA_TOKEN on the server",
+          "session": "The name used in the address of the baby's phone (/s/NAME)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token required",
+        "data": {
+          "token": "Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the server",
+      "invalid_auth": "The token was rejected",
+      "bridge_disabled": "HA_TOKEN is not set on the server"
+    },
+    "abort": {
+      "already_configured": "This session is already set up",
+      "reauth_successful": "The token was updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sound detection",
+        "data": {
+          "sensitivity": "Sensitivity",
+          "duration": "Minimum duration"
+        },
+        "data_description": {
+          "sensitivity": "Higher reacts to quieter sounds. An alert starts when the level exceeds 100 minus this value.",
+          "duration": "How long it has to be loud before an alert starts"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "noise": {
+        "name": "Noise"
+      },
+      "monitoring": {
+        "name": "Monitoring"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Active",
+          "waiting": "Waiting for the baby's phone",
+          "stopped": "Stopped",
+          "auto_shutdown": "Ended by auto-shutdown",
+          "lost": "Connection lost",
+          "server_unreachable": "Server unreachable"
+        }
+      },
+      "level": {
+        "name": "Sound level"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Live view"
+      }
+    }
+  }
+}

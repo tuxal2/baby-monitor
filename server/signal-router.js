@@ -6,6 +6,7 @@
 const { parseJsonBody, sendJson } = require('./utils');
 const { getSessionTransport, hasSender, setSessionTransport } = require('./session-manager');
 const { broadcastToReceivers, sendToReceiver, sendToSender } = require('./sse-manager');
+const { handleHomeAssistantSignal } = require('./homeassistant');
 const {
     handleSenderOffer,
     handleReceiverAnswer,
@@ -35,6 +36,10 @@ async function handleSignal(req, res) {
     const sessionName = message.session;
     if (!sessionName) {
         return sendJson(res, { error: 'Session required' }, 400);
+    }
+
+    if (handleHomeAssistantSignal(sessionName, message)) {
+        return sendJson(res, { success: true });
     }
 
     const relayTransport = message.transport === 'relay';

@@ -1,0 +1,12 @@
+{
+  "domain": "baby_monitor",
+  "name": "Baby Monitor",
+  "codeowners": ["@tuxal2"],
+  "config_flow": true,
+  "documentation": "https://github.com/tuxal2/baby-monitor/blob/main/docs/home-assistant.md",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/tuxal2/baby-monitor/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

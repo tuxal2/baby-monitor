@@ -1,0 +1,81 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Babyphone verbinden",
+        "description": "Verbindet sich mit deinem eigenen baby-monitor-Server.",
+        "data": {
+          "url": "Adresse des Servers",
+          "token": "Token",
+          "session": "Sitzungsname"
+        },
+        "data_description": {
+          "url": "Adresse im lokalen Netz, z. B. http://192.168.1.10:9095",
+          "token": "Wert von HA_TOKEN auf dem Server",
+          "session": "Der Name aus der Adresse des Baby-Handys (/s/NAME)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neues Token nötig",
+        "data": {
+          "token": "Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Server ist nicht erreichbar",
+      "invalid_auth": "Das Token wurde abgelehnt",
+      "bridge_disabled": "Auf dem Server ist HA_TOKEN nicht gesetzt"
+    },
+    "abort": {
+      "already_configured": "Diese Sitzung ist schon eingerichtet",
+      "reauth_successful": "Das Token wurde aktualisiert"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Geräuscherkennung",
+        "data": {
+          "sensitivity": "Empfindlichkeit",
+          "duration": "Mindestdauer"
+        },
+        "data_description": {
+          "sensitivity": "Höher reagiert auf leisere Geräusche. Alarm gibt es, wenn der Pegel über 100 minus diesem Wert liegt.",
+          "duration": "So lange muss es laut sein, bevor ein Alarm startet"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "noise": {
+        "name": "Geräusch"
+      },
+      "monitoring": {
+        "name": "Überwachung"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Aktiv",
+          "waiting": "Wartet auf das Baby-Handy",
+          "stopped": "Beendet",
+          "auto_shutdown": "Automatisch abgeschaltet",
+          "lost": "Verbindung verloren",
+          "server_unreachable": "Server nicht erreichbar"
+        }
+      },
+      "level": {
+        "name": "Pegel"
+      }
+    },
+    "camera": {
+      "live": {
+        "name": "Livebild"
+      }
+    }
+  }
+}
