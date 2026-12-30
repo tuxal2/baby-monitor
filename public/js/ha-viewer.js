@@ -18,6 +18,7 @@ const DISCONNECT_GRACE_MS = 10000;
  * @param {function} deps.getAudioTrack
  * @param {boolean} deps.cameraOnDemand - Open the camera only while someone watches
  * @param {string} deps.quality - 'sd' or 'hd'
+ * @param {function} deps.onCameraChange - Called with the on-demand stream, null when it is released
  */
 export function createHomeAssistantViewer(deps) {
     const viewers = new Map();
@@ -27,7 +28,10 @@ export function createHomeAssistantViewer(deps) {
         if (!cameraPromise) {
             const { video } = getMediaConstraints({ video: true, audio: false, quality: deps.quality });
             cameraPromise = navigator.mediaDevices.getUserMedia({ video, audio: false });
-            cameraPromise.catch(() => { cameraPromise = null; });
+            const opened = cameraPromise;
+            opened.then(stream => {
+                if (cameraPromise === opened) deps.onCameraChange(stream);
+            }).catch(() => { cameraPromise = null; });
         }
         return cameraPromise;
     }
@@ -36,6 +40,7 @@ export function createHomeAssistantViewer(deps) {
         if (viewers.size > 0 || !cameraPromise) return;
         const pending = cameraPromise;
         cameraPromise = null;
+        deps.onCameraChange(null);
         pending.then(stream => stream.getTracks().forEach(track => track.stop())).catch(() => {});
     }
 

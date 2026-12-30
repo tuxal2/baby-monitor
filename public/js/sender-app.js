@@ -142,6 +142,14 @@ if (!sessionName) {
 
 initLowLightCapture(localVideo, document.getElementById('enableLowLight'));
 
+// The on-demand camera has no preview, so its brightness is measured on a hidden video
+const onDemandVideo = document.createElement('video');
+onDemandVideo.muted = true;
+onDemandVideo.playsInline = true;
+if (cameraOnDemand) {
+    initLowLightCapture(onDemandVideo, document.getElementById('enableLowLight'));
+}
+
 // Display quality badge
 qualityBadge.textContent = videoQuality.toUpperCase();
 qualityBadge.classList.add(videoQuality);
@@ -739,7 +747,11 @@ const homeAssistantViewer = createHomeAssistantViewer({
     getLocalStream,
     getAudioTrack: getCurrentAudioTrack,
     cameraOnDemand,
-    quality: videoQuality
+    quality: videoQuality,
+    onCameraChange: (stream) => {
+        onDemandVideo.srcObject = stream;
+        if (stream) onDemandVideo.play().catch(err => console.log('On-demand preview:', err.message));
+    }
 });
 
 // Initialize WebRTC

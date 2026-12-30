@@ -17,6 +17,8 @@ const BRIGHT_SAMPLES_TO_EXIT = 6;
 
 const DISPLAY_TARGET_BRIGHTNESS = 85;
 const LOW_LIGHT_FPS = 15;
+// Safari offers no exposure setting, so only a longer time per frame helps there
+const LOW_LIGHT_FPS_WITHOUT_EXPOSURE = 10;
 const EXPOSURE_BOOST_EV = 1;
 
 const MODE_STORAGE_KEY = 'receiver-low-light-mode';
@@ -75,9 +77,10 @@ function getCaptureConstraints(track) {
     let normal = original;
 
     const { frameRate, exposureCompensation } = capabilities;
-    const canSlowDown = frameRate?.min <= LOW_LIGHT_FPS && settings.frameRate > LOW_LIGHT_FPS;
+    const fps = exposureCompensation ? LOW_LIGHT_FPS : LOW_LIGHT_FPS_WITHOUT_EXPOSURE;
+    const canSlowDown = frameRate?.min <= fps && settings.frameRate > fps;
     const slowed = canSlowDown
-        ? { ...original, frameRate: { ideal: LOW_LIGHT_FPS, max: LOW_LIGHT_FPS } }
+        ? { ...original, frameRate: { ideal: fps, max: fps } }
         : original;
 
     if (exposureCompensation && settings.exposureMode === 'continuous') {
@@ -89,6 +92,10 @@ function getCaptureConstraints(track) {
     }
     if (canSlowDown) {
         candidates.push(slowed);
+        if (!exposureCompensation && !original.frameRate) {
+            // Safari keeps the reduced rate unless another one is requested
+            normal = { ...original, frameRate: { ideal: settings.frameRate } };
+        }
     }
     return { candidates, normal };
 }
