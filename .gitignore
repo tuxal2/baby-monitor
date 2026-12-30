@@ -1,5 +1,6 @@
 node_modules/
 .claude/
 mp3/
-.env
+*.env
+__pycache__/
 nul

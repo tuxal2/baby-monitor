@@ -1,0 +1,9 @@
+.git/
+.github/
+*.env
+deploy/
+docs/
+blueprints/
+custom_components/
+mp3/
+**/node_modules/

@@ -1,0 +1,45 @@
+# Podman-Quadlet: Baby Monitor (rootless)
+# Installieren:
+#   cp deploy/quadlets/baby-monitor.container ~/.config/containers/systemd/
+#   systemctl --user daemon-reload && systemctl --user start baby-monitor
+#
+# Vorher /podman/baby-monitor/baby-monitor.env anlegen (chmod 600), siehe
+# deploy/baby-monitor.env.example. Home Assistant: docs/home-assistant.md
+#
+# Eine Instanz reicht: mehrere Babyphones trennt die App über den Sitzungsnamen.
+# Schlaflieder (optional): /podman/baby-monitor/mp3/<nummer>/*.mp3
+#
+# Nginx Proxy Manager → http://10.10.2.140:9095, HTTPS ist Pflicht (Kamera/Mikrofon).
+# Unter "Advanced":  proxy_buffering off;  proxy_read_timeout 1h;
+# Access List davorsetzen: sonst schützt nur der Sitzungsname den Stream.
+
+[Unit]
+Description=Baby Monitor
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/baby-monitor:latest
+ContainerName=baby-monitor
+Environment=PORT=3000
+EnvironmentFile=/podman/baby-monitor/baby-monitor.env
+Volume=/podman/baby-monitor/mp3:/app/mp3:ro,Z
+# Host-Benutzer = UID 1000 im Container, damit mp3/ lesbar ist
+UserNS=keep-id:uid=1000,gid=1000
+RunInit=true
+ReadOnly=true
+Tmpfs=/tmp
+NoNewPrivileges=true
+DropCapability=ALL
+# Zeile darf nicht mit " enden: Quadlet schneidet das letzte Anführungszeichen ab
+HealthCmd=node -e "fetch('http://127.0.0.1:3000/api/status').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" || exit 1
+HealthInterval=1m
+PublishPort=10.10.2.140:9095:3000
+
+[Service]
+Restart=always
+RestartSec=30
+TimeoutStartSec=120
+
+[Install]
+WantedBy=default.target
