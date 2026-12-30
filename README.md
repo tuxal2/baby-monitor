@@ -3,7 +3,7 @@
 A real-time baby monitor web application for streaming audio and video between two phones. Place one phone near your baby and watch/listen from the other. Works on Android and iOS over local network or internet. Supports direct WebRTC and optional server-relayed WebRTC for restrictive networks. Talk back to the baby supported. No data storage.
 
 > **This fork** adds a Home Assistant integration (sound alerts, push, live view), full screen
-> mode on the iPhone and Podman deployment. See [docs/home-assistant.md](docs/home-assistant.md) (German).
+> mode on the iPhone and Podman deployment. See [docs/home-assistant.md](docs/home-assistant.md).
 
 ## Features
 

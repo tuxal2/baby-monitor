@@ -1,13 +1,13 @@
 blueprint:
-  name: Babyphone – Push bei Geräusch und Ausfall
+  name: Baby Monitor - push on noise and failure
   description: >-
-    Schickt eine kritische Mitteilung, wenn das Baby laut ist oder die Überwachung
-    unerwartet endet. Beendest du die Übertragung selbst, kommt keine Mitteilung.
+    Sends a critical notification when the baby is loud or monitoring ends
+    unexpectedly. Stopping the stream yourself does not send one.
   domain: automation
   source_url: https://github.com/tuxal2/baby-monitor/blob/main/blueprints/automation/baby_monitor/push.yaml
   input:
     noise:
-      name: Geräusch
+      name: Noise
       selector:
         entity:
           filter:
@@ -15,7 +15,7 @@ blueprint:
               domain: binary_sensor
               device_class: sound
     monitoring:
-      name: Überwachung
+      name: Monitoring
       selector:
         entity:
           filter:
@@ -31,18 +31,18 @@ blueprint:
               domain: sensor
               device_class: enum
     notify_action:
-      name: Mitteilungsdienst
-      description: Dienst der Home-Assistant-App, z. B. notify.mobile_app_iphone
+      name: Notification action
+      description: Action of the Home Assistant app, e.g. notify.mobile_app_iphone
       selector:
         text:
     receiver_url:
-      name: Adresse der Elternseite (optional)
-      description: Wird beim Antippen geöffnet, z. B. https://baby.example.com/r/NAME
+      name: Address of the parent's page (optional)
+      description: Opened when the notification is tapped, e.g. https://baby.example.com/r/NAME
       default: ""
       selector:
         text:
     cooldown:
-      name: Pause zwischen Geräusch-Mitteilungen
+      name: Pause between noise notifications
       default: 60
       selector:
         number:
@@ -50,7 +50,7 @@ blueprint:
           max: 600
           unit_of_measurement: s
     volume:
-      name: Lautstärke der Mitteilung (iPhone)
+      name: Notification volume (iPhone)
       default: 1.0
       selector:
         number:
@@ -91,12 +91,12 @@ actions:
   - action: !input notify_action
     data:
       title: >-
-        {{ '👶 Baby ist laut' if trigger.id == 'noise' else '⚠️ Babyphone ausgefallen' }}
+        {{ '👶 Baby is loud' if trigger.id == 'noise' else '⚠️ Baby monitor is down' }}
       message: >-
-        {% if trigger.id == 'noise' %}Es wurde ein Geräusch erkannt.
-        {% elif is_state(status_entity, 'auto_shutdown') %}Die App hat die Übertragung automatisch beendet.
-        {% elif is_state(status_entity, 'server_unreachable') %}Der baby-monitor-Server ist nicht erreichbar.
-        {% else %}Das Baby-Handy meldet sich nicht mehr.{% endif %}
+        {% if trigger.id == 'noise' %}A noise was detected.
+        {% elif is_state(status_entity, 'auto_shutdown') %}The stream was ended by auto-shutdown.
+        {% elif is_state(status_entity, 'server_unreachable') %}The baby-monitor server is unreachable.
+        {% else %}The baby's phone stopped responding.{% endif %}
       data:
         url: "{{ receiver_url or '/lovelace' }}"
         clickAction: "{{ receiver_url or '/lovelace' }}"

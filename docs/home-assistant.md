@@ -1,56 +1,63 @@
 # Home Assistant
 
-Die Integration meldet Geräusche und Ausfälle des Babyphones und zeigt ein Livebild.
-Das Baby-Handy erkennt die Geräusche selbst, die Elternseite muss dafür nicht offen sein.
-Benötigt Home Assistant 2024.12 oder neuer.
+The integration reports noise and failures of the baby monitor and shows a live view.
+The baby's phone detects noise itself, so no parent's page has to be open.
+Requires Home Assistant 2024.12 or newer.
 
-## Einrichten
+## Setup
 
-1. **Token:** Auf dem Server steht es als `HA_TOKEN` in `baby-monitor.env`
-   (Vorlage: `deploy/baby-monitor.env.example`). Nach Änderungen den Dienst neu starten.
-2. **Integration installieren:** In HACS dieses Repository als benutzerdefiniertes Repository
-   (Typ „Integration“) hinzufügen und „Baby Monitor“ herunterladen. Ohne HACS den Ordner
-   `custom_components/baby_monitor` nach `config/custom_components/` kopieren.
-   Danach Home Assistant neu starten.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Baby Monitor.** Als Adresse
-   am besten die lokale des Servers eintragen (`http://<server>:9095`). Die URL über den Proxy
-   (`https://…`) geht auch, solange dessen Access List die IP-Adresse von Home Assistant ohne
-   Passwort durchlässt.
-4. **Push:** Unter Einstellungen → Automationen → Blueprints importieren:
+1. **Token:** `HA_TOKEN` in `baby-monitor.env` on the server (template:
+   `deploy/baby-monitor.env.example`). Restart the service after changing it.
+2. **Install the integration:** Add this repository to HACS as a custom repository (type
+   "Integration") and download "Baby Monitor". Without HACS, copy
+   `custom_components/baby_monitor` to `config/custom_components/`. Then restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Baby Monitor.** Preferably enter the local
+   address of the server (`http://<server>:9095`). The URL of your reverse proxy (`https://…`)
+   works too, if its access list lets the IP address of Home Assistant in without a password.
+4. **Push:** Import this blueprint under Settings → Automations → Blueprints:
    `https://github.com/tuxal2/baby-monitor/blob/main/blueprints/automation/baby_monitor/push.yaml`
-   Auf dem iPhone in der Home-Assistant-App kritische Mitteilungen erlauben.
+   On the iPhone, allow critical notifications for the Home Assistant app.
 
-## Baby-Handy
+## The baby's phone
 
-Adresse: `/s/NAME?camera=ondemand`
+Address: `/s/NAME?camera=ondemand`
 
-Damit ist die Kamera aus, bis jemand das Livebild in Home Assistant öffnet. Beim Start geht sie
-kurz an, damit das Handy die Erlaubnis abfragen kann. Ohne den Zusatz läuft sie dauerhaft.
-Für die normale Elternseite steht mit `camera=ondemand` nur Ton zur Verfügung.
+This keeps the camera off until someone opens the live view in Home Assistant. It is switched on
+briefly at the start so that the phone can ask for permission. Without this option the camera
+runs all the time. The regular parent's page only gets audio with `camera=ondemand`.
 
-Zum Beenden **„Stop Streaming“** antippen. Wird die Seite einfach geschlossen oder das Handy
-gesperrt, gilt das als Ausfall und löst einen Alarm aus.
+Tap **Stop Streaming** when you are done. Closing the page or locking the phone counts as a
+failure and triggers an alert.
 
-## Entitäten
+## Entities
 
-| Entität | Bedeutung |
+| Entity | Meaning |
 |---|---|
-| Geräusch | an, solange es laut ist (und 10 s danach) |
-| Überwachung | an, solange das Baby-Handy zuhört |
-| Status | aktiv, wartet, beendet, automatisch abgeschaltet, Verbindung verloren, Server nicht erreichbar |
-| Pegel | lautester Wert seit der letzten Meldung, zum Einstellen der Empfindlichkeit |
-| Livebild | Video und Ton |
+| Noise | on while it is loud (and for 10 s afterwards) |
+| Monitoring | on while the baby's phone is listening |
+| Status | active, waiting, stopped, ended by auto-shutdown, connection lost, server unreachable |
+| Sound level | peak since the last report, helps to choose the sensitivity |
+| Live view | video and audio |
 
-Empfindlichkeit und Mindestdauer stehen unter „Konfigurieren“ bei der Integration. Alarm gibt es,
-wenn der Pegel über `100 − Empfindlichkeit` liegt.
+Sensitivity and minimum duration are in the options of the integration. An alert starts when the
+level exceeds `100 − sensitivity`.
 
-## Netzwerk
+## Network
 
-Das Livebild läuft direkt zwischen Baby-Handy und dem Gerät mit dem Dashboard. Server und Home
-Assistant vermitteln nur den Aufbau, `Network=host` ist nicht nötig. Im selben Netz funktioniert
-das ohne Weiteres, unterwegs je nach Mobilfunknetz eventuell nur über VPN.
+The live view runs directly between the baby's phone and the device showing the dashboard. The
+server and Home Assistant only set up the connection, so `Network=host` is not needed. This works
+within one network. On the road it may need a VPN, depending on the mobile network.
 
-## Änderungen des Originals übernehmen
+## Push-to-talk problems
+
+Both phones measure every press of the talk button. If speech does not get through, the parent's
+page says so, and the server logs the details:
+
+```bash
+podman logs baby-monitor | grep "PTT check"
+```
+
+## Merging changes of the original project
 
 ```bash
 deploy/build.sh --upstream && git push

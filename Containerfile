@@ -1,8 +1,8 @@
-# slim (glibc) statt alpine: @roamhq/wrtc liefert nur fertige glibc-Binaries
+# slim (glibc) instead of alpine: @roamhq/wrtc only ships glibc binaries
 FROM docker.io/library/node:22-slim
 
 LABEL org.opencontainers.image.title="baby-monitor" \
-      org.opencontainers.image.description="Babyphone im Browser (WebRTC, zwei Handys)"
+      org.opencontainers.image.description="Baby monitor in the browser (WebRTC, two phones)"
 
 WORKDIR /app
 COPY package.json package-lock.json ./
