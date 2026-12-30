@@ -2,8 +2,20 @@
 
 A real-time baby monitor web application for streaming audio and video between two phones. Place one phone near your baby and watch/listen from the other. Works on Android and iOS over local network or internet. Supports direct WebRTC and optional server-relayed WebRTC for restrictive networks. Talk back to the baby supported. No data storage.
 
-> **This fork** adds a Home Assistant integration (sound alerts, push, live view), full screen
-> mode on the iPhone and Podman deployment. See [docs/home-assistant.md](docs/home-assistant.md).
+## What this fork adds
+
+Based on [felschatz/baby-monitor](https://github.com/felschatz/baby-monitor).
+
+- **Home Assistant integration** - Noise and failure alerts as push notifications, plus a live view with audio ([setup](docs/home-assistant.md))
+- **Noise detection on the baby's phone** - Alerts work without an open parent's page
+- **Camera on demand** - `/s/<session>?camera=ondemand` keeps the camera off until someone opens the live view in Home Assistant
+- **Full screen on the iPhone** - The baby's page runs from the home screen without an address bar and dims to plain black
+- **More reliable push-to-talk** - Works with several parents, and tells the parent when speech did not arrive
+- **Podman deployment** - Rootless quadlet and build script ([setup](#podman-quadlet))
+
+Taken from [rkallensee/baby-monitor](https://github.com/rkallensee/baby-monitor): low-light support,
+video rotation and zoom, the app icon, and a fix for a server crash on malformed URLs. In this fork,
+low light also works with the on-demand camera and adapts to Safari.
 
 ## Features
 
@@ -42,7 +54,7 @@ A real-time baby monitor web application for streaming audio and video between t
 
 ```bash
 # Clone or download the project
-git clone https://github.com/felschatz/baby-monitor.git
+git clone https://github.com/tuxal2/baby-monitor.git
 cd baby-monitor
 
 # Install dependencies
@@ -100,7 +112,9 @@ When served over HTTPS, the monitor can be installed to the home screen:
 - **Android (Chrome)**: menu → **Add to Home screen** → **Install**
 - **iOS (Safari)**: Share → **Add to Home Screen**
 
-The app opens on the start page without browser controls. It still needs a connection to your server.
+Installed from the start page, the app opens there. On the iPhone and iPad, add the baby's or parent's
+page itself to open it directly, including options such as `?camera=ondemand`. The app still needs a
+connection to your server.
 
 ### Landing Page
 
@@ -115,6 +129,22 @@ Navigate to `http://<server-ip>:3000/` for a status page showing active sessions
 - SSE support (standard HTTP, no WebSocket upgrade needed)
 - Open ports for normal HTTPS traffic and browser WebRTC connectivity to the server
 - Relay mode is built into the Node app; no separate TURN service is required
+
+### Podman Quadlet
+
+Runs the server as a rootless systemd service. The paths in the quadlet assume the repository is in
+`/podman/baby-monitor`; adjust them and `PublishPort` to your server.
+
+```bash
+cp deploy/baby-monitor.env.example baby-monitor.env && chmod 600 baby-monitor.env
+mkdir -p mp3 ~/.config/containers/systemd
+cp deploy/quadlets/baby-monitor.container ~/.config/containers/systemd/
+systemctl --user daemon-reload
+deploy/build.sh
+```
+
+Run `deploy/build.sh` again after every change; `deploy/build.sh --help` lists the options. Only the
+HTTP port is published, so use **Direct** mode; **Server Relay** needs additional UDP ports.
 
 ### Deploy with FTP (GitHub Actions)
 
@@ -219,6 +249,8 @@ Require valid-user
 |----------|-------------|---------|
 | `PORT` | Server port | `3000` |
 | `ENABLE_DEBUG_TIMER` | Show 1-minute timer option for testing | `false` |
+| `HA_TOKEN` | Token for Home Assistant, at least 16 characters; the interface is disabled without it | - |
+
 Relay mode is built in when the server has the `@roamhq/wrtc` dependency installed.
 
 ## Project Structure
@@ -232,12 +264,18 @@ baby-monitor/
 │   ├── sse-manager.js         # SSE setup and broadcast
 │   ├── signal-router.js       # WebRTC signaling handlers
 │   ├── music-api.js           # Playlist scanning
+│   ├── homeassistant.js       # Home Assistant interface
 │   ├── relay-manager.js       # Server-side WebRTC relay bridge + client RTC config
 │   ├── static-server.js       # Static file serving
 │   └── utils.js               # Shared utilities
 ├── package.json               # Project config
 ├── AGENT.md                   # AI assistant context file
 ├── README.md                  # This file
+├── Containerfile              # Container image
+├── deploy/                    # Podman quadlet and build script
+├── custom_components/         # Home Assistant integration (HACS)
+├── blueprints/                # Home Assistant push automation
+├── docs/                      # Home Assistant setup
 ├── mp3/                       # Lullaby MP3 files (add your own)
 ├── .github/
 │   └── workflows/
@@ -267,6 +305,9 @@ baby-monitor/
         ├── video-playback.js  # Autoplay handling
         ├── video-framing.js   # Video rotation and zoom
         ├── ptt.js             # Push-to-talk
+        ├── ptt-check.js       # Measures whether speech arrives
+        ├── noise-detector.js  # Noise detection on the baby's phone
+        ├── ha-viewer.js       # Live view for Home Assistant
         └── receiver-webrtc.js # Receiver WebRTC logic
 ```
 
@@ -324,7 +365,7 @@ baby-monitor/
 |---------|----------|
 | Video checkbox | Enable/disable video streaming |
 | Audio checkbox | Enable/disable audio streaming |
-| Low light checkbox | Adapt the camera to dark rooms: up to 15 fps and more exposure, where supported (saved to localStorage) |
+| Low light checkbox | Adapt the camera to dark rooms: up to 15 fps and more exposure where supported, 10 fps on iPhone and iPad (saved to localStorage) |
 | Start/Stop button | Begin or end streaming |
 
 ## How It Works
@@ -466,6 +507,7 @@ The app uses multiple keep-awake mechanisms (Wake Lock API, background video, si
 2. Check browser console for "PTT" related logs
 3. Ensure microphone permission granted on parent's phone
 4. Try releasing and pressing the PTT button again
+5. The parent's page shows a message if speech did not arrive. The server logs the measurements of both phones as `PTT check`
 
 ### Audio plays through speaker instead of headphones
 
@@ -527,6 +569,8 @@ WebRTC audio is classified as "communication audio" by mobile browsers, which ma
 | `/api/sse/receiver/:session` | GET | SSE endpoint for receivers in session |
 | `/api/signal` | POST | Signaling (requires session in body) |
 | `/api/music` | GET | List available MP3 files and debug timer setting |
+| `/api/ha/events/:session` | GET | Noise and status for Home Assistant (SSE, requires `HA_TOKEN`) |
+| `/api/ha/webrtc/:session` | POST | Live view signaling for Home Assistant (requires `HA_TOKEN`) |
 
 ## Contributing
 
@@ -542,7 +586,7 @@ Contributions are welcome! This project is open source and we appreciate help fr
 ### Development Setup
 
 ```bash
-git clone https://github.com/felschatz/baby-monitor.git
+git clone https://github.com/tuxal2/baby-monitor.git
 cd baby-monitor
 npm install
 npm run dev  # Uses nodemon for auto-restart

@@ -29,6 +29,9 @@ runs all the time. The regular parent's page only gets audio with `camera=ondema
 Tap **Stop Streaming** when you are done. Closing the page or locking the phone counts as a
 failure and triggers an alert.
 
+In a dark room the camera automatically collects more light (**Low light**). The live view is not
+brightened any further; only the parent's page does that.
+
 ## Entities
 
 | Entity | Meaning |
