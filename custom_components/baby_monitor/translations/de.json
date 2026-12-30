@@ -10,7 +10,7 @@
           "session": "Sitzungsname"
         },
         "data_description": {
-          "url": "Adresse im lokalen Netz, z. B. http://192.168.1.10:9095",
+          "url": "Lokale Adresse oder URL, z. B. http://192.168.1.10:9095 oder https://baby.example.com",
           "token": "Wert von HA_TOKEN auf dem Server",
           "session": "Der Name aus der Adresse des Baby-Handys (/s/NAME)"
         }
@@ -23,9 +23,11 @@
       }
     },
     "error": {
-      "cannot_connect": "Der Server ist nicht erreichbar",
+      "cannot_connect": "Der Server ist nicht erreichbar: {detail}",
       "invalid_auth": "Das Token wurde abgelehnt",
-      "bridge_disabled": "Auf dem Server ist HA_TOKEN nicht gesetzt"
+      "bridge_disabled": "Auf dem Server ist HA_TOKEN nicht gesetzt",
+      "redirect": "Die Adresse leitet weiter zu {detail}. Ist das eine Anmeldeseite?",
+      "proxy_denied": "Dein Proxy verweigert den Zugriff (Access List?). Gib dort die IP-Adresse von Home Assistant frei oder nimm die lokale Adresse."
     },
     "abort": {
       "already_configured": "Diese Sitzung ist schon eingerichtet",

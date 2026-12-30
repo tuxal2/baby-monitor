@@ -7,7 +7,7 @@ from collections.abc import Callable
 import json
 import logging
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urljoin, urlsplit
 
 import aiohttp
 
@@ -29,8 +29,34 @@ class BabyMonitorAuthError(BabyMonitorError):
     """The token was rejected."""
 
 
+class BabyMonitorProxyError(BabyMonitorError):
+    """A reverse proxy denied access before the server was reached."""
+
+
+class BabyMonitorRedirectError(BabyMonitorError):
+    """The address redirects elsewhere."""
+
+    def __init__(self, location: str) -> None:
+        """Keep the target, without the path that contains the session name."""
+        target = urlsplit(location)
+        self.origin = f"{target.scheme}://{target.netloc}"
+        super().__init__(f"Redirect to {self.origin}")
+
+
 class BabyMonitorDisabledError(BabyMonitorError):
     """HA_TOKEN is not set on the server."""
+
+
+def normalize_url(url: str) -> str:
+    """Return the base address for whatever was pasted from the browser."""
+    url = url.strip()
+    if "://" not in url:
+        url = f"https://{url}"
+    parts = urlsplit(url)
+    path = parts.path.rstrip("/")
+    for marker in ("/s/", "/r/"):
+        path = path.partition(marker)[0]
+    return f"{parts.scheme}://{parts.netloc}{path}"
 
 
 class BabyMonitorClient:
@@ -118,7 +144,16 @@ class BabyMonitorClient:
 
     @staticmethod
     def _check(response: aiohttp.ClientResponse) -> None:
-        if response.status in (401, 403):
+        if response.status in (301, 302, 303, 307, 308):
+            raise BabyMonitorRedirectError(
+                urljoin(str(response.url), response.headers.get("Location", ""))
+            )
+        # The server itself answers with JSON and never with 403
+        if response.status == 403 or (
+            response.status == 401 and response.content_type != "application/json"
+        ):
+            raise BabyMonitorProxyError(f"Access denied by proxy: {response.status}")
+        if response.status == 401:
             raise BabyMonitorAuthError("Token rejected")
         if response.status == 503:
             raise BabyMonitorDisabledError("HA_TOKEN is not set on the server")

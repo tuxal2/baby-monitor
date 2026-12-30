@@ -12,9 +12,10 @@ Benötigt Home Assistant 2024.12 oder neuer.
    (Typ „Integration“) hinzufügen und „Baby Monitor“ herunterladen. Ohne HACS den Ordner
    `custom_components/baby_monitor` nach `config/custom_components/` kopieren.
    Danach Home Assistant neu starten.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Baby Monitor.** Als Adresse die
-   lokale des Servers eintragen (`http://<server>:9095`), nicht die über den Proxy: Dessen
-   Zugriffsschutz würde Home Assistant aussperren.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Baby Monitor.** Als Adresse
+   am besten die lokale des Servers eintragen (`http://<server>:9095`). Die URL über den Proxy
+   (`https://…`) geht auch, solange dessen Access List die IP-Adresse von Home Assistant ohne
+   Passwort durchlässt.
 4. **Push:** Unter Einstellungen → Automationen → Blueprints importieren:
    `https://github.com/tuxal2/baby-monitor/blob/main/blueprints/automation/baby_monitor/push.yaml`
    Auf dem iPhone in der Home-Assistant-App kritische Mitteilungen erlauben.

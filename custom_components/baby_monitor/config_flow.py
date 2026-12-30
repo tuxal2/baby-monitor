@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlsplit
 
 import voluptuous as vol
 
@@ -29,6 +30,9 @@ from .client import (
     BabyMonitorClient,
     BabyMonitorDisabledError,
     BabyMonitorError,
+    BabyMonitorProxyError,
+    BabyMonitorRedirectError,
+    normalize_url,
 )
 from .const import (
     CONF_DURATION,
@@ -56,6 +60,8 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    _detail = ""
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
@@ -63,6 +69,7 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
         return BabyMonitorOptionsFlow()
 
     async def _async_validate(self, data: Mapping[str, Any]) -> dict[str, str]:
+        self._detail = ""
         client = BabyMonitorClient(
             async_get_clientsession(self.hass),
             data[CONF_URL],
@@ -77,7 +84,13 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             return {"base": "invalid_auth"}
         except BabyMonitorDisabledError:
             return {"base": "bridge_disabled"}
-        except BabyMonitorError:
+        except BabyMonitorProxyError:
+            return {"base": "proxy_denied"}
+        except BabyMonitorRedirectError as err:
+            self._detail = err.origin
+            return {"base": "redirect"}
+        except BabyMonitorError as err:
+            self._detail = str(err)
             return {"base": "cannot_connect"}
         return {}
 
@@ -88,7 +101,7 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input = {key: value.strip() for key, value in user_input.items()}
-            user_input[CONF_URL] = user_input[CONF_URL].rstrip("/")
+            user_input[CONF_URL] = normalize_url(user_input[CONF_URL])
             self._async_abort_entries_match(
                 {
                     CONF_URL: user_input[CONF_URL],
@@ -96,6 +109,15 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             )
             errors = await self._async_validate(user_input)
+            # Proxies usually redirect http to https on the same host
+            old, new = urlsplit(user_input[CONF_URL]), urlsplit(self._detail)
+            if (
+                errors.get("base") == "redirect"
+                and (old.scheme, new.scheme) == ("http", "https")
+                and old.hostname == new.hostname
+            ):
+                user_input[CONF_URL] = f"{self._detail}{old.path}"
+                errors = await self._async_validate(user_input)
             if not errors:
                 # The session name is a secret, so it is not used as the title
                 return self.async_create_entry(title="Baby Monitor", data=user_input)
@@ -104,6 +126,7 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+            description_placeholders={"detail": self._detail},
         )
 
     async def async_step_reauth(
@@ -128,6 +151,7 @@ class BabyMonitorConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_TOKEN): PASSWORD}),
             errors=errors,
+            description_placeholders={"detail": self._detail},
         )
 
 
