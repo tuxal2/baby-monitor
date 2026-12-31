@@ -11,6 +11,7 @@
 const crypto = require('crypto');
 const { parseJsonBody, sendJson } = require('./utils');
 const { getAllSessions, hasSender } = require('./session-manager');
+const { getBattery } = require('./battery');
 const { sendSSE, sendToSender, setupSSE } = require('./sse-manager');
 
 const TICK_MS = 1000;
@@ -39,11 +40,14 @@ function clampNumber(value, min, max, fallback) {
 }
 
 function publicState(bridge) {
+    const battery = getBattery(bridge.sessionName);
     return {
         type: 'state',
         status: bridge.status,
         noise: bridge.status === 'active' && Date.now() < bridge.noiseUntil,
-        level: bridge.status === 'active' ? bridge.level : null
+        level: bridge.status === 'active' ? bridge.level : null,
+        // Without the age, which would change with every tick
+        battery: battery && { level: battery.level, charging: battery.charging }
     };
 }
 
@@ -126,6 +130,7 @@ function handleHomeAssistantEvents(req, res, sessionName, query) {
     let bridge = bridges.get(sessionName);
     if (!bridge) {
         bridge = {
+            sessionName,
             clients: new Set(),
             senderId: null,
             status: 'waiting',

@@ -4,6 +4,7 @@
  */
 
 import { initKeepAwake } from './keep-awake.js';
+import { initBatteryDisplay } from './battery.js';
 import { initSession } from './session.js';
 import { createSignalingManager } from './signaling.js';
 import { loadRtcConfig } from './webrtc.js';
@@ -106,6 +107,11 @@ const shutdownStatus = document.getElementById('shutdownStatus');
 const shutdownInfoItem = document.getElementById('shutdownInfoItem');
 const shutdownStatusDisplay = document.getElementById('shutdownStatusDisplay');
 const testSoundBtn = document.getElementById('testSoundBtn');
+const showBattery = initBatteryDisplay({
+    item: document.getElementById('batteryInfoItem'),
+    icon: document.getElementById('batteryIcon'),
+    text: document.getElementById('batteryDisplay')
+});
 let debugBanner = document.getElementById('debugBanner');
 let debugText = document.getElementById('debugText');
 let debugToggleBtn = document.getElementById('debugToggleBtn');
@@ -1170,6 +1176,7 @@ async function handleMessage(message) {
     switch (message.type) {
         case 'registered':
             console.log('Registered as receiver');
+            showBattery(message.battery);
             resetMusicUI();
             sessionTransportMode = message.transportMode === 'relay'
                 ? 'relay'
@@ -1246,6 +1253,10 @@ async function handleMessage(message) {
         case 'echo-cancel-status':
             console.log('Received echo cancel status:', message);
             handleEchoCancelStatus(message);
+            break;
+
+        case 'battery-status':
+            showBattery(message.battery);
             break;
 
         case 'shutdown-status':

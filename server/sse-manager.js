@@ -5,6 +5,7 @@
 
 const { generateId } = require('./utils');
 const { getSession, getSessionTransport, hasSender, cleanupSession, setSessionTransport } = require('./session-manager');
+const { getBattery } = require('./battery');
 const { closeRelayConnection, closeRelaySession } = require('./relay-manager');
 
 /**
@@ -190,7 +191,8 @@ function handleReceiverSSE(req, res, sessionName) {
         role: 'receiver',
         receiverId: id,
         senderAvailable,
-        transportMode
+        transportMode,
+        battery: getBattery(sessionName)
     });
 
     // Keep connection alive with heartbeat (15s for aggressive proxies)

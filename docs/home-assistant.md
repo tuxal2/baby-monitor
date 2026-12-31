@@ -41,6 +41,7 @@ brightened any further; only the parent's page does that.
 | Monitoring | on while the baby's phone is listening |
 | Status | active, waiting, stopped, ended by auto-shutdown, connection lost, server unreachable |
 | Sound level | peak since the last report, helps to choose the sensitivity |
+| Battery | battery of the baby's phone, attribute `battery_charging`. On an iPhone or iPad it needs a [shortcut](../README.md#battery-of-the-babys-phone) |
 | Live view | video and audio |
 
 Sensitivity and minimum duration are in the options of the integration. An alert starts when the

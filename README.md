@@ -9,6 +9,7 @@ Based on [felschatz/baby-monitor](https://github.com/felschatz/baby-monitor).
 - **Home Assistant integration** - Noise and failure alerts as push notifications, plus a live view with audio ([setup](docs/home-assistant.md))
 - **Noise detection on the baby's phone** - Alerts work without an open parent's page
 - **Camera on demand** - `/s/<session>?camera=ondemand` keeps the camera off until someone opens the live view in Home Assistant
+- **Battery of the baby's phone** - Shown on the parent's page and in Home Assistant ([supported devices](#battery-of-the-babys-phone))
 - **Full screen on the iPhone** - The baby's page runs from the home screen without an address bar and dims to plain black
 - **More reliable push-to-talk** - Works with several parents, and tells the parent when speech did not arrive
 - **Podman deployment** - Rootless quadlet and build script ([setup](#podman-quadlet))
@@ -104,6 +105,36 @@ npm start
 3. **Tap anywhere** to enable audio (required by browser autoplay policies)
 4. Adjust volume and alert sensitivity as needed
 5. **Hold the 🎤 button** to talk to baby (Push-to-Talk)
+
+### Battery of the Baby's Phone
+
+The parent's page shows the battery level in the bar at the bottom: ⚡ while charging, red at 20% or less.
+
+| Baby's device | Support |
+|---|---|
+| Android, Windows, Linux with Chrome, Edge or another Chromium browser | Automatic, requires HTTPS |
+| Computer without a battery | Nothing is shown |
+| iPhone, iPad | Safari does not tell web pages the battery level. Use the shortcut below |
+| Firefox | Not supported |
+
+**iPhone and iPad:** The Shortcuts app can send the level. On the baby's device, create a personal
+automation for each of these triggers and set it to **Run Immediately**:
+
+- **Charger** - is connected
+- **Charger** - is disconnected
+- **Battery Level** - falls below 50%, and further ones for 30%, 20% and 10%
+- **App** - Safari (or the installed Baby Monitor app, if it is listed) is opened
+
+Each automation has two actions:
+
+1. **Get Battery Level**
+2. **Get Contents of URL**, method **POST**, with the *Battery Level* variable inserted after `level=`:
+   `https://<server>/api/battery/<session>?level=[Battery Level]&charging=0`
+   (`charging=1` for "Charger is connected"; leave `&charging=…` out for "App")
+
+The page only gets a new value when one of these automations runs. From 15 minutes on, it shows how old
+the value is, for example "47% · 40 min ago". Values older than 12 hours are dropped. If your reverse
+proxy asks for a password, use the local address of the server.
 
 ### Install as an App (Optional)
 
@@ -264,6 +295,7 @@ baby-monitor/
 │   ├── sse-manager.js         # SSE setup and broadcast
 │   ├── signal-router.js       # WebRTC signaling handlers
 │   ├── music-api.js           # Playlist scanning
+│   ├── battery.js             # Battery level of the baby's phone
 │   ├── homeassistant.js       # Home Assistant interface
 │   ├── relay-manager.js       # Server-side WebRTC relay bridge + client RTC config
 │   ├── static-server.js       # Static file serving
@@ -296,6 +328,7 @@ baby-monitor/
         ├── session.js         # Session handling
         ├── signaling.js       # SSE connection
         ├── webrtc.js          # WebRTC utilities
+        ├── battery.js         # Battery report (sender) and display (receiver)
         ├── low-light.js       # Low-light camera and display adjustments
         ├── screen-dimming.js  # Sender screen dimming
         ├── music-player.js    # Lullaby playback
@@ -329,6 +362,7 @@ baby-monitor/
 | Loud sound | Red/black flashing overlay: "LOUD SOUND DETECTED" |
 | Audio meter | Bar with white threshold marker showing current level |
 | Music playing | Track name and time remaining under music button |
+| Battery of the baby's phone | Level in the bottom bar, red at 20% or less |
 
 ### Sender (Baby's Phone)
 
@@ -568,6 +602,7 @@ WebRTC audio is classified as "communication audio" by mobile browsers, which ma
 | `/api/sse/sender/:session` | GET | SSE endpoint for sender in session |
 | `/api/sse/receiver/:session` | GET | SSE endpoint for receivers in session |
 | `/api/signal` | POST | Signaling (requires session in body) |
+| `/api/battery/:session?level=47&charging=0` | POST | Battery level of the baby's phone, sent by a shortcut |
 | `/api/music` | GET | List available MP3 files and debug timer setting |
 | `/api/ha/events/:session` | GET | Noise and status for Home Assistant (SSE, requires `HA_TOKEN`) |
 | `/api/ha/webrtc/:session` | POST | Live view signaling for Home Assistant (requires `HA_TOKEN`) |

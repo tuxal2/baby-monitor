@@ -10,7 +10,7 @@ const fs = require('fs');
 const { matchRoute, sendJson } = require('./utils');
 const { getAllSessions } = require('./session-manager');
 const { handleSenderSSE, handleReceiverSSE } = require('./sse-manager');
-const { handleSignal } = require('./signal-router');
+const { handleSignal, handleBatteryReport } = require('./signal-router');
 const { handleMusicApi } = require('./music-api');
 const { sendFile, serveMp3, servePublic } = require('./static-server');
 const { handleHomeAssistantEvents, handleHomeAssistantWebRTC } = require('./homeassistant');
@@ -162,8 +162,14 @@ function createServer(baseDir) {
                 return handleSignal(req, res);
             }
 
+            // Battery level from a shortcut on the baby's iPhone or iPad
+            let params = matchRoute('/api/battery/:session', pathname);
+            if (params) {
+                return handleBatteryReport(res, params.session, query);
+            }
+
             // Live view signaling from Home Assistant
-            const params = matchRoute('/api/ha/webrtc/:session', pathname);
+            params = matchRoute('/api/ha/webrtc/:session', pathname);
             if (params) {
                 return handleHomeAssistantWebRTC(req, res, params.session);
             }

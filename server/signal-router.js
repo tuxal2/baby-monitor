@@ -4,9 +4,10 @@
  */
 
 const { parseJsonBody, sendJson } = require('./utils');
-const { getSessionTransport, hasSender, setSessionTransport } = require('./session-manager');
+const { getAllSessions, getSessionTransport, hasSender, setSessionTransport } = require('./session-manager');
 const { broadcastToReceivers, sendToReceiver, sendToSender } = require('./sse-manager');
 const { handleHomeAssistantSignal } = require('./homeassistant');
+const { getBattery, parseLevel, setBattery } = require('./battery');
 const {
     handleSenderOffer,
     handleReceiverAnswer,
@@ -15,6 +16,27 @@ const {
     isRelayAvailable,
     getRelayError
 } = require('./relay-manager');
+
+function updateBattery(sessionName, report, source) {
+    setBattery(sessionName, report, source);
+    if (getAllSessions().has(sessionName)) {
+        broadcastToReceivers(sessionName, { type: 'battery-status', battery: getBattery(sessionName) });
+    }
+}
+
+/**
+ * POST /api/battery/:session?level=47&charging=0
+ * @param {http.ServerResponse} res
+ * @param {string} sessionName
+ * @param {object} query
+ */
+function handleBatteryReport(res, sessionName, query) {
+    if (parseLevel(query.level) === null) {
+        return sendJson(res, { error: 'level must be a number from 0 to 100' }, 400);
+    }
+    updateBattery(sessionName, query, 'shortcut');
+    sendJson(res, { success: true });
+}
 
 /**
  * Handle signal endpoint
@@ -276,6 +298,13 @@ async function handleSignal(req, res) {
             });
             break;
 
+        case 'battery-status':
+            // Sender -> Receivers: battery of the baby's phone
+            if (message.role === 'sender' && hasSender(sessionName)) {
+                updateBattery(sessionName, message, 'page');
+            }
+            break;
+
         case 'sender-ready':
             // Sender -> Receivers: sender's stream is ready, request offers now
             broadcastToReceivers(sessionName, {
@@ -330,5 +359,6 @@ async function handleSignal(req, res) {
 }
 
 module.exports = {
+    handleBatteryReport,
     handleSignal
 };

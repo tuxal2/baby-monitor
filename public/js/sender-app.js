@@ -10,6 +10,7 @@ import { loadRtcConfig } from './webrtc.js';
 import { initLowLightCapture } from './low-light.js';
 import { initScreenDimming } from './screen-dimming.js';
 import { createNoiseDetector } from './noise-detector.js';
+import { initBatteryReport } from './battery.js';
 import { createHomeAssistantViewer } from './ha-viewer.js';
 import { startIncomingCheck } from './ptt-check.js';
 import {
@@ -741,6 +742,11 @@ const noiseDetector = createNoiseDetector({
     report: (payload) => signaling.sendSignal({ type: 'noise-report', ...payload })
 });
 
+// Battery level for the parents
+const reportBattery = initBatteryReport((battery) => {
+    if (signaling.isConnected()) signaling.sendSignal({ type: 'battery-status', ...battery });
+});
+
 // Live view for Home Assistant
 const homeAssistantViewer = createHomeAssistantViewer({
     sendSignal: (message) => signaling.sendSignal(message),
@@ -893,6 +899,7 @@ async function handleMessage(message) {
         case 'registered':
             console.log('Registered as sender, isStreaming:', isStreaming);
             signaling.setConnected(true);
+            reportBattery();
             if (isStreaming) {
                 setConnectedState(true);
                 info.textContent = 'Streaming... Waiting for receivers.';

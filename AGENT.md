@@ -42,6 +42,7 @@ Sessions isolate multiple monitors on the same server. Session name acts as a sh
 | `session.js` | URL parsing, localStorage, session prompt |
 | `signaling.js` | SSE connection, sendSignal(), reconnection |
 | `webrtc.js` | Runtime ICE config loading, peer connection utilities |
+| `battery.js` | Sender: reports the battery (Chromium only). Receiver: shows it |
 | `low-light.js` | Sender: camera adapts to dark rooms. Receiver: brightens dark video (CSS only). No audio impact |
 
 **Sender modules**:
@@ -129,6 +130,7 @@ Sessions isolate multiple monitors on the same server. Session name acts as a sh
 - `GET /api/sse/sender/:session` - SSE stream for sender in session
 - `GET /api/sse/receiver/:session` - SSE stream for receivers in session
 - `POST /api/signal` - WebRTC signaling (requires `session` in body, stripped before forwarding)
+- `POST /api/battery/:session?level=47&charging=0` - Battery level from a shortcut on an iPhone or iPad
 - `GET /api/webrtc-config?transport=direct|relay` - JSON ICE config for client WebRTC setup
 - `GET /api/status/:session` - JSON: `{senderActive, receiverCount}` for specific session
 - `GET /api/status` - JSON: `{activeSessions, totalReceivers}` for global status
@@ -157,6 +159,7 @@ Signaling messages sent via `/api/signal`:
 | `echo-cancel-status` | Sender → Receivers | Echo cancel status (enabled, active) |
 | `shutdown-timeout` | Receiver → Sender | Set auto-shutdown timeout (value, unit) |
 | `shutdown-now` | Receiver → Sender | Trigger immediate 30s shutdown countdown |
+| `battery-status` | Sender → Receivers | Battery of the baby's phone (level, charging) |
 | `shutdown-status` | Sender → Receivers | Shutdown timer status (active, remainingMs) |
 
 ## Music/Playlist Structure

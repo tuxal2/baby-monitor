@@ -85,6 +85,8 @@ class BabyMonitorClient:
         self.status = STATUS_UNREACHABLE
         self.noise = False
         self.level: int | None = None
+        self.battery: int | None = None
+        self.charging: bool | None = None
 
     @property
     def active(self) -> bool:
@@ -176,6 +178,10 @@ class BabyMonitorClient:
                     continue
                 message = json.loads(line[5:])
                 if message.get("type") == "state":
+                    # Missing on servers before 1.1.0
+                    battery = message.get("battery") or {}
+                    self.battery = battery.get("level")
+                    self.charging = battery.get("charging")
                     self._update(
                         message["status"], bool(message["noise"]), message["level"]
                     )

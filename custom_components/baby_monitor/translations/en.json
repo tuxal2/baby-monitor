@@ -72,6 +72,9 @@
       },
       "level": {
         "name": "Sound level"
+      },
+      "battery": {
+        "name": "Battery"
       }
     },
     "camera": {

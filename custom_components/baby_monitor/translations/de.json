@@ -72,6 +72,9 @@
       },
       "level": {
         "name": "Pegel"
+      },
+      "battery": {
+        "name": "Akku"
       }
     },
     "camera": {
