@@ -112,10 +112,10 @@ The parent's page shows the battery level in the bar at the bottom: ⚡ while ch
 
 | Baby's device | Support |
 |---|---|
-| Android, Windows, Linux with Chrome, Edge or another Chromium browser | Automatic, requires HTTPS |
+| Android, Windows, Linux with Chrome or Edge | Automatic, requires HTTPS |
 | Computer without a battery | Nothing is shown |
 | iPhone, iPad | Safari does not tell web pages the battery level. Use the shortcut below |
-| Firefox | Not supported |
+| Brave, Firefox | Not supported, both block the battery level for privacy |
 
 **iPhone and iPad:** The Shortcuts app can send the level. On the baby's device:
 

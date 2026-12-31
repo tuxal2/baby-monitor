@@ -1,7 +1,7 @@
 /**
  * Battery of the baby's phone: reported by the sender, shown to the parents.
  * The Battery Status API exists in Chrome, Edge and other Chromium browsers
- * (Android, Windows, Linux), not in Safari and Firefox.
+ * (Android, Windows, Linux), not in Safari and Firefox. Brave disables it.
  */
 
 const RESEND_MS = 5 * 60 * 1000;
