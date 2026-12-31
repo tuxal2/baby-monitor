@@ -119,7 +119,8 @@ The parent's page shows the battery level in the bar at the bottom: ⚡ while ch
 
 **iPhone and iPad:** The Shortcuts app can send the level. On the baby's device:
 
-1. Open the baby's page in Safari and copy its address.
+1. Open the start page (`/start.html`), enter the session name and tap **Add battery shortcut**. This copies
+   the address of the baby's page. Or copy that address yourself and use the link in step 2.
 2. **[Add the shortcut](https://www.icloud.com/shortcuts/b741ae49b6af4c33921de799c09282b8)** and paste the
    address when it asks for it. It is stored on the device only.
 3. The shortcut is called "input" after installing. Rename it to "Baby Monitor Battery".

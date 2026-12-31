@@ -611,6 +611,30 @@
             fill: currentColor;
         }
 
+        .shortcut-link {
+            display: block;
+            margin: 0 0 1.5rem;
+            padding: 1rem 1.25rem;
+            background: var(--night-soft);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .shortcut-title {
+            display: block;
+            font-weight: 600;
+        }
+
+        .shortcut-hint {
+            display: block;
+            margin-top: 0.35rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            overflow-wrap: anywhere;
+        }
+
         /* Responsive */
         @media (max-width: 480px) {
             .container {
@@ -715,6 +739,11 @@
                 </svg>
             </button>
         </div>
+
+        <a class="shortcut-link" id="shortcutLink" href="https://www.icloud.com/shortcuts/b741ae49b6af4c33921de799c09282b8" target="_blank" rel="noopener">
+            <span class="shortcut-title">🔋 Add battery shortcut (iPhone / iPad)</span>
+            <span class="shortcut-hint" id="shortcutHint">Tap on the baby's iPhone or iPad to show its battery level to the parents. Not needed on Android, Windows and Linux.</span>
+        </a>
 
         <div class="status-card" id="statusCard">
             <div class="status-indicator" id="statusIndicator"></div>
@@ -880,6 +909,21 @@
 
         senderBtn.addEventListener('click', () => navigateToRole('sender'));
         receiverBtn.addEventListener('click', () => navigateToRole('receiver'));
+
+        // The shortcut asks for the address of the baby's page, so put it on the clipboard
+        const shortcutHint = document.getElementById('shortcutHint');
+        document.getElementById('shortcutLink').addEventListener('click', (e) => {
+            const session = sessionInput.value.trim();
+            if (!session) {
+                e.preventDefault();
+                shortcutHint.textContent = 'Enter the session name above first, then tap again.';
+                sessionInput.focus();
+                return;
+            }
+            const address = `${window.location.origin}/s/${encodeURIComponent(session)}`;
+            shortcutHint.textContent = `Paste this address when the shortcut asks for it: ${address}`;
+            navigator.clipboard?.writeText(address).catch(() => {});
+        });
 
         // Allow Enter key in session input
         sessionInput.addEventListener('keypress', (e) => {
