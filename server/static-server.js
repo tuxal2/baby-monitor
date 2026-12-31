@@ -3,9 +3,25 @@
  * Handles serving static files from public/ and mp3/ directories
  */
 
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { MIME_TYPES } = require('./utils');
+
+// Pages load their scripts and styles from /v/<version>/..., so that neither a
+// browser nor a caching proxy can combine a new page with old files.
+const VERSION_PREFIX = /^\/v\/[0-9a-f]+(?=\/)/;
+let assetVersion = null;
+
+function getAssetVersion(publicDir) {
+    if (!assetVersion) {
+        const hash = crypto.createHash('sha256');
+        const files = fs.readdirSync(publicDir, { recursive: true }).filter(name => /\.(js|css)$/.test(name)).sort();
+        files.forEach(name => hash.update(name).update(fs.readFileSync(path.join(publicDir, name))));
+        assetVersion = hash.digest('hex').slice(0, 12);
+    }
+    return assetVersion;
+}
 
 /**
  * Send file response
@@ -26,8 +42,12 @@ function sendFile(res, filePath) {
 
         // Set cache headers - no caching for JS/CSS during development
         const headers = { 'Content-Type': contentType };
-        if (ext === '.js' || ext === '.css') {
+        if (ext === '.js' || ext === '.css' || ext === '.html') {
             headers['Cache-Control'] = 'no-cache, must-revalidate';
+        }
+        if (ext === '.html') {
+            const version = getAssetVersion(path.dirname(filePath));
+            data = data.toString().replace(/((?:src|href)=")(\/[\w/-]+\.(?:js|css)")/g, `$1/v/${version}$2`);
         }
         if (basename === 'sender-offline-sw.js') {
             headers['Service-Worker-Allowed'] = '/';
@@ -124,7 +144,7 @@ function serveMp3(res, pathname, baseDir) {
  * @returns {boolean} Whether the request was handled
  */
 function servePublic(res, pathname, baseDir) {
-    const publicPath = path.join(baseDir, 'public', pathname);
+    const publicPath = path.join(baseDir, 'public', pathname.replace(VERSION_PREFIX, ''));
     const publicBase = path.join(baseDir, 'public');
 
     // Security: ensure path is within public directory

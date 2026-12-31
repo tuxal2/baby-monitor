@@ -327,6 +327,12 @@ export function setAudioOnlyMode(value) {
     audioOnlyMode = value;
     localStorage.setItem('receiver-audio-only', value);
 }
+/**
+ * The sender has no video at the moment. Not saved: it must not outlast that.
+ */
+export function setVideoUnavailable(unavailable) {
+    audioOnlyMode = unavailable || localStorage.getItem('receiver-audio-only') === 'true';
+}
 export function getRemoteVideo() { return remoteVideo; }
 
 /**

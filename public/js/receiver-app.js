@@ -33,6 +33,7 @@ import {
     setHasVideoTrack,
     getAudioOnlyMode,
     setAudioOnlyMode,
+    setVideoUnavailable,
     getRemoteVideo,
     setupAudioTrackMuteDetection,
     resetMediaMutedState,
@@ -1171,6 +1172,13 @@ initReceiverWebRTC({
 
 setupPTTButton(pttBtn, pttLabel);
 
+// The sender may have video again: go back to what the parent chose
+function restoreAudioOnlyChoice() {
+    setVideoUnavailable(false);
+    audioOnlyToggle.checked = getAudioOnlyMode();
+    audioOnlyToggle.disabled = false;
+}
+
 // Message handler
 async function handleMessage(message) {
     switch (message.type) {
@@ -1199,6 +1207,7 @@ async function handleMessage(message) {
             }
             sessionTransportMode = message.transportMode === 'relay' ? 'relay' : 'direct';
             // First connection - request stream normally
+            restoreAudioOnlyChoice();
             await requestStreamFromSender('Sender started. Requesting stream...', sessionTransportMode);
             break;
 
@@ -1268,7 +1277,7 @@ async function handleMessage(message) {
             // Auto-enable audio-only mode and disable toggle
             audioOnlyToggle.checked = true;
             audioOnlyToggle.disabled = true;
-            setAudioOnlyMode(true);
+            setVideoUnavailable(true);
             info.textContent = 'Sender video unavailable';
             break;
 
@@ -1276,6 +1285,7 @@ async function handleMessage(message) {
             // Sender's stream is now ready - request an offer
             // This handles the case where our earlier request-offer arrived before sender was ready
             console.log('Sender ready, requesting stream');
+            restoreAudioOnlyChoice();
             sessionTransportMode = message.transportMode === 'relay'
                 ? 'relay'
                 : (message.transportMode === 'direct' ? 'direct' : sessionTransportMode);

@@ -78,6 +78,13 @@ echo "→ building $tag ($rev)"
 podman build --label "org.opencontainers.image.revision=$rev" \
   -t "$tag" -f "$repo/Containerfile" "$repo"
 
+# Podman copies the image for the UserNS of the quadlet on its first start, which
+# can take minutes. Do that while the old container is still running.
+if (( rootless )); then
+  echo "→ preparing the image for a quick start"
+  podman run --rm --network none --userns keep-id:uid=1000,gid=1000 --entrypoint node "$tag" -e 0
+fi
+
 # --- Restart ------------------------------------------------------------
 if (( ! restart )); then
   echo "✔ image built - service not restarted"
